@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#ffffff">
+<title>ПЛАНЕР</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--black:#1a1a1a;--white:#fff;--cream:#f5f0eb;--terra:#8B4513;--terra-l:#c47d4a;--gray:#e8e4df;--gray2:#b0a89f;--border:#d4cdc6;}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+body{font-family:'DM Sans',sans-serif;background:var(--white);color:var(--black);min-height:100vh;overflow-x:hidden;}
+
+.auth-bar{background:var(--cream);border-bottom:1px solid var(--border);padding:10px 20px;display:flex;align-items:center;gap:10px;justify-content:flex-end;}
+#auth-info{font-size:11px;color:var(--gray2);display:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px;}
+#auth-btn{font-family:'DM Sans',sans-serif;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;font-weight:500;background:var(--black);color:white;border:none;border-radius:20px;padding:8px 16px;cursor:pointer;white-space:nowrap;}
+.sync-dot{width:7px;height:7px;border-radius:50%;background:var(--terra);display:none;flex-shrink:0;}
+.sync-dot.on{display:block;animation:pulse 1s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--white);border-top:1.5px solid var(--border);display:flex;justify-content:space-around;align-items:center;padding:10px 0 20px;z-index:100;}
+nav button{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:none;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:7.5px;font-weight:500;letter-spacing:1px;text-transform:uppercase;color:var(--gray2);transition:color .2s;flex:1;}
+nav button.active{color:var(--black);}
+nav button svg{width:19px;height:19px;}
+
+.page{display:none;padding:20px 20px 100px;max-width:480px;margin:0 auto;}
+.page.active{display:block;}
+.ph{margin-bottom:22px;padding-top:6px;}
+.ptitle{font-family:'Playfair Display',serif;font-size:34px;font-weight:900;line-height:1;letter-spacing:-1px;}
+.psub{font-size:10px;font-weight:500;letter-spacing:2.5px;text-transform:uppercase;color:var(--gray2);margin-top:4px;}
+.dbadge{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--terra);font-weight:500;margin-top:6px;display:block;}
+.slabel{font-size:10px;font-weight:500;letter-spacing:2.5px;text-transform:uppercase;color:var(--gray2);margin-bottom:10px;margin-top:22px;}
+.card{background:var(--cream);border-radius:16px;padding:18px;margin-bottom:14px;}
+.cardw{background:var(--white);border:1.5px solid var(--border);border-radius:16px;padding:18px;margin-bottom:14px;}
+
+.ti{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--border);}
+.ti:last-child{border-bottom:none;}
+.tck{width:22px;height:22px;border:2px solid var(--border);border-radius:50%;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .2s;}
+.tck.done{background:var(--black);border-color:var(--black);}
+.tck.done::after{content:'✓';color:white;font-size:12px;}
+.ttx{flex:1;background:none;border:none;font-family:'DM Sans',sans-serif;font-size:15px;color:var(--black);outline:none;}
+.ttx.done{text-decoration:line-through;color:var(--gray2);}
+.tdel{background:none;border:none;cursor:pointer;color:var(--gray2);font-size:18px;padding:0 4px;opacity:0;transition:opacity .2s;}
+.ti:hover .tdel,.ti:active .tdel{opacity:1;}
+.abtn{display:flex;align-items:center;gap:8px;background:none;border:none;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:12px;letter-spacing:1px;color:var(--terra);font-weight:500;padding:12px 0;width:100%;text-transform:uppercase;}
+.abtn::before{content:'+';font-size:20px;}
+
+.srow{display:flex;gap:10px;margin-bottom:14px;}
+.sbox{flex:1;background:var(--cream);border-radius:14px;padding:14px;text-align:center;}
+.snum{font-family:'Playfair Display',serif;font-size:28px;font-weight:900;color:var(--black);}
+.slb2{font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gray2);margin-top:4px;}
+
+.calnav{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.calnav button{background:none;border:none;cursor:pointer;width:36px;height:36px;border-radius:50%;font-size:18px;color:var(--black);display:flex;align-items:center;justify-content:center;}
+.calnav button:hover{background:var(--gray);}
+.calm{font-family:'Playfair Display',serif;font-size:22px;font-weight:700;}
+.cgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;}
+.cdn{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--gray2);font-weight:500;padding:8px 0;}
+.cd{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:50%;font-size:14px;cursor:pointer;transition:all .15s;position:relative;}
+.cd:hover{background:var(--gray);}
+.cd.today{background:var(--black);color:white;font-weight:700;}
+.cd.sel{background:var(--terra);color:white;}
+.cd.hev::after{content:'';position:absolute;bottom:3px;width:4px;height:4px;border-radius:50%;background:var(--terra);}
+.cd.today.hev::after,.cd.sel.hev::after{background:white;}
+.cd.empty{cursor:default;}
+.evi{display:flex;gap:14px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--border);}
+.evi:last-child{border-bottom:none;}
+.etm{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--terra);font-weight:500;min-width:44px;padding-top:2px;}
+.edot{width:8px;height:8px;border-radius:50%;background:var(--terra);margin-top:6px;flex-shrink:0;}
+
+.hrow{display:flex;gap:14px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--border);}
+.hlbl{font-size:11px;color:var(--gray2);letter-spacing:1px;min-width:42px;padding-top:2px;font-weight:500;}
+.hinp{flex:1;background:none;border:none;font-family:'DM Sans',sans-serif;font-size:14px;color:var(--black);outline:none;border-bottom:1px solid transparent;transition:border-color .2s;}
+.hinp:focus{border-bottom-color:var(--terra-l);}
+
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px;}
+.mcell{background:var(--cream);border-radius:12px;padding:12px;}
+.mclbl{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--gray2);font-weight:500;margin-bottom:6px;}
+.minp{background:none;border:none;width:100%;font-family:'DM Sans',sans-serif;font-size:13px;color:var(--black);outline:none;resize:none;min-height:40px;line-height:1.5;}
+
+/* YEAR OVERVIEW */
+.ygrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;}
+.mbox{border:1.5px solid var(--border);border-radius:14px;padding:14px 12px;cursor:pointer;transition:border-color .2s;}
+.mbox:hover{border-color:var(--terra-l);}
+.mbox.cur{border-color:var(--terra);}
+.mbn{font-size:9px;letter-spacing:2px;text-transform:uppercase;font-weight:500;color:var(--gray2);margin-bottom:6px;}
+.mbc{font-family:'Playfair Display',serif;font-size:24px;font-weight:700;color:var(--black);}
+.mbl{font-size:10px;color:var(--gray2);}
+
+/* YEAR TIMELINE */
+.year-timeline{margin-bottom:14px;}
+.yt-month{margin-bottom:16px;}
+.yt-month-header{display:flex;align-items:center;gap:12px;margin-bottom:8px;}
+.yt-month-name{font-size:11px;letter-spacing:2px;text-transform:uppercase;font-weight:500;color:var(--gray2);min-width:50px;}
+.yt-month-line{flex:1;height:1px;background:var(--border);}
+.yt-month-dot{width:10px;height:10px;border-radius:50%;border:2px solid var(--border);flex-shrink:0;}
+.yt-month-dot.active{border-color:var(--terra);background:var(--terra);}
+.yt-month-dot.past{border-color:var(--black);background:var(--black);}
+.yt-month-input{width:100%;background:none;border:none;border-bottom:1px solid var(--border);font-family:'DM Sans',sans-serif;font-size:14px;color:var(--black);outline:none;padding:6px 0;transition:border-color .2s;}
+.yt-month-input:focus{border-bottom-color:var(--terra-l);}
+
+/* WEEK */
+.wdr{display:flex;align-items:flex-start;gap:14px;padding:14px 0;border-bottom:1px solid var(--border);}
+.wdn{font-size:10px;letter-spacing:2px;text-transform:uppercase;font-weight:500;color:var(--gray2);min-width:40px;padding-top:3px;}
+.wtl{background:none;border:none;border-bottom:1px solid var(--border);font-family:'DM Sans',sans-serif;font-size:14px;color:var(--black);outline:none;width:100%;padding:4px 0;margin-bottom:4px;}
+
+/* HABITS */
+.habit-row{background:var(--white);border:1.5px solid var(--border);border-radius:16px;padding:14px 16px;margin-bottom:12px;}
+.hh{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
+.hemoji{font-size:22px;}
+.hname{font-size:15px;font-weight:500;flex:1;}
+.hstreak{font-family:'Playfair Display',serif;font-size:20px;font-weight:700;color:var(--terra);}
+.hslbl{font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gray2);}
+.hdel{background:none;border:none;cursor:pointer;color:var(--gray2);font-size:16px;padding:2px;}
+.hdays{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;}
+.hday{display:flex;flex-direction:column;align-items:center;gap:4px;}
+.hdlbl{font-size:8px;letter-spacing:1px;text-transform:uppercase;color:var(--gray2);}
+.hdbtn{width:100%;aspect-ratio:1;border:1.5px solid var(--border);border-radius:8px;cursor:pointer;background:none;transition:all .15s;}
+.hdbtn.done{background:var(--black);border-color:var(--black);}
+.hdbtn.done::after{content:'✓';color:white;font-size:11px;display:flex;align-items:center;justify-content:center;}
+.hdbtn.tday{border-color:var(--terra);border-width:2px;}
+.hdbtn.fut{opacity:.35;cursor:default;pointer-events:none;}
+.hbar{height:3px;background:var(--gray);border-radius:2px;margin-top:10px;overflow:hidden;}
+.hfill{height:100%;background:var(--terra);border-radius:2px;transition:width .3s;}
+.hsum{display:flex;gap:10px;margin-bottom:20px;}
+.hsbox{flex:1;background:var(--cream);border-radius:14px;padding:14px;text-align:center;}
+.hsnum{font-family:'Playfair Display',serif;font-size:26px;font-weight:900;color:var(--black);}
+.hslb2{font-size:9px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gray2);margin-top:3px;}
+
+/* DREAMS */
+.dream-card{background:var(--white);border:1.5px solid var(--border);border-radius:16px;padding:18px;margin-bottom:14px;position:relative;}
+.dream-card.life{border-left:4px solid var(--terra);}
+.dream-cat-badge{display:inline-block;font-size:9px;letter-spacing:2px;text-transform:uppercase;font-weight:500;color:var(--terra);margin-bottom:8px;}
+.dream-title{font-family:'Playfair Display',serif;font-size:18px;font-weight:700;margin-bottom:6px;line-height:1.2;}
+.dream-desc{font-size:13px;color:var(--gray2);line-height:1.6;}
+.dream-deadline{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--terra-l);margin-top:8px;}
+.dream-del{position:absolute;top:14px;right:14px;background:none;border:none;cursor:pointer;color:var(--gray2);font-size:16px;}
+.dream-done-btn{display:inline-flex;align-items:center;gap:6px;margin-top:10px;background:none;border:1.5px solid var(--border);border-radius:20px;padding:5px 14px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--gray2);transition:all .2s;}
+.dream-done-btn.done{background:var(--black);border-color:var(--black);color:white;}
+.dream-cats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;}
+.dream-cat-btn{padding:6px 14px;border-radius:20px;font-size:11px;letter-spacing:1px;text-transform:uppercase;font-weight:500;border:1.5px solid var(--border);cursor:pointer;background:none;color:var(--gray2);transition:all .15s;}
+.dream-cat-btn.active{background:var(--terra);border-color:var(--terra);color:white;}
+.life-vision{background:linear-gradient(135deg,#f5f0eb,#fff);border:2px solid var(--terra-l);border-radius:20px;padding:24px;margin-bottom:20px;}
+.life-vision-title{font-family:'Playfair Display',serif;font-size:22px;font-weight:900;margin-bottom:12px;}
+.life-vision-input{width:100%;background:none;border:none;font-family:'DM Sans',sans-serif;font-size:15px;line-height:1.8;color:var(--black);outline:none;resize:none;min-height:100px;}
+
+/* NOTES */
+.nc{background:var(--white);border:1.5px solid var(--border);border-radius:14px;padding:16px;margin-bottom:12px;cursor:pointer;transition:border-color .2s;}
+.nc:hover{border-color:var(--terra-l);}
+.nct{font-weight:500;font-size:15px;margin-bottom:4px;}
+.ncp{font-size:13px;color:var(--gray2);line-height:1.5;}
+.ncd{font-size:10px;letter-spacing:1px;color:var(--gray2);margin-top:8px;text-transform:uppercase;}
+.ned{display:none;position:fixed;inset:0;background:var(--white);z-index:200;padding:24px 20px;flex-direction:column;}
+.ned.open{display:flex;}
+.neh{display:flex;align-items:center;gap:12px;margin-bottom:20px;}
+.nbk{background:none;border:none;cursor:pointer;font-size:24px;color:var(--black);padding:4px;}
+.nti{flex:1;background:none;border:none;font-family:'Playfair Display',serif;font-size:24px;font-weight:700;color:var(--black);outline:none;}
+.nbi{flex:1;background:none;border:none;font-family:'DM Sans',sans-serif;font-size:16px;line-height:1.8;color:var(--black);outline:none;resize:none;width:100%;}
+
+/* MODALS */
+.mov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:150;align-items:flex-end;}
+.mov.open{display:flex;}
+.modal{background:var(--white);border-radius:24px 24px 0 0;padding:24px 20px 40px;width:100%;animation:su .3s ease;max-height:90vh;overflow-y:auto;}
+@keyframes su{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.mtitle{font-family:'Playfair Display',serif;font-size:22px;font-weight:700;margin-bottom:20px;}
+.modal input,.modal textarea{width:100%;border:1.5px solid var(--border);border-radius:12px;padding:14px;font-family:'DM Sans',sans-serif;font-size:15px;outline:none;margin-bottom:12px;color:var(--black);background:var(--white);}
+.modal input:focus,.modal textarea:focus{border-color:var(--terra-l);}
+.modal textarea{resize:none;height:80px;}
+.mbtn{width:100%;padding:16px;background:var(--black);color:white;border:none;border-radius:14px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;letter-spacing:2px;text-transform:uppercase;margin-top:4px;transition:background .2s;}
+.mbtn:hover{background:var(--terra);}
+.mcan{width:100%;padding:14px;background:none;color:var(--gray2);border:none;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:13px;letter-spacing:1.5px;text-transform:uppercase;margin-top:6px;}
+.linp{border:none;border-bottom:1.5px solid var(--terra-l);background:none;outline:none;font-family:'DM Sans',sans-serif;font-size:14px;color:var(--black);width:100%;padding:6px 0;margin-bottom:8px;}
+.gtarea{width:100%;min-height:100px;resize:none;border:1.5px solid var(--border);border-radius:14px;padding:14px;font-family:'DM Sans',sans-serif;font-size:14px;line-height:1.7;color:var(--black);outline:none;background:var(--cream);}
+.gtarea:focus{border-color:var(--terra-l);}
+.prio{display:inline-flex;gap:8px;margin-bottom:10px;}
+.pbtn{padding:4px 12px;border-radius:20px;font-size:11px;letter-spacing:1px;text-transform:uppercase;font-weight:500;border:1.5px solid var(--border);cursor:pointer;background:none;color:var(--gray2);transition:all .15s;}
+.pbtn.act.high{background:#8B4513;border-color:#8B4513;color:white;}
+.pbtn.act.med{background:var(--black);border-color:var(--black);color:white;}
+.pbtn.act.low{background:var(--gray);border-color:var(--gray);color:var(--black);}
+.fab{position:fixed;bottom:80px;right:20px;width:52px;height:52px;border-radius:50%;background:var(--black);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 20px rgba(0,0,0,.2);font-size:26px;color:white;line-height:1;transition:transform .2s,background .2s;z-index:99;}
+.fab:hover{transform:scale(1.08);background:var(--terra);}
+.egrid{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;}
+.eopt{font-size:24px;cursor:pointer;padding:4px;border-radius:8px;border:2px solid transparent;transition:border-color .15s;}
+.eopt.sel{border-color:var(--terra);}
+.mlabel{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gray2);margin-bottom:6px;font-weight:500;}
+
+::-webkit-scrollbar{width:4px;}::-webkit-scrollbar-track{background:transparent;}::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+</style>
+</head>
+<body>
+
+<div class="auth-bar">
+  <div class="sync-dot" id="sync-dot"></div>
+  <span id="auth-info"></span>
+  <button id="auth-btn" onclick="handleAuth()">Войти через Google</button>
+</div>
+
+<!-- TODAY -->
+<div class="page active" id="page-today">
+  <div class="ph"><div class="psub">МОЙ ПЛАНЕР</div><div class="ptitle">СЕГОДНЯ.</div><span class="dbadge" id="today-date"></span></div>
+  <div class="srow">
+    <div class="sbox"><div class="snum" id="stat-done">0</div><div class="slb2">Выполнено</div></div>
+    <div class="sbox"><div class="snum" id="stat-left">0</div><div class="slb2">Осталось</div></div>
+  </div>
+  <div class="slabel">ЗАДАЧИ НА ДЕНЬ</div>
+  <div class="card" id="today-tasks-list"></div>
+  <button class="abtn" onclick="openModal('task-modal')"> Добавить задачу</button>
+  <div class="slabel">РАСПИСАНИЕ ПО ЧАСАМ</div>
+  <div class="cardw" id="schedule-list"></div>
+  <div class="slabel">ПЛАН ПИТАНИЯ</div>
+  <div class="mgrid">
+    <div class="mcell"><div class="mclbl">Завтрак</div><textarea class="minp" placeholder="..." oninput="sk('meal-breakfast',this.value)" id="meal-breakfast"></textarea></div>
+    <div class="mcell"><div class="mclbl">Обед</div><textarea class="minp" placeholder="..." oninput="sk('meal-lunch',this.value)" id="meal-lunch"></textarea></div>
+    <div class="mcell"><div class="mclbl">Перекус</div><textarea class="minp" placeholder="..." oninput="sk('meal-snack',this.value)" id="meal-snack"></textarea></div>
+    <div class="mcell"><div class="mclbl">Ужин</div><textarea class="minp" placeholder="..." oninput="sk('meal-dinner',this.value)" id="meal-dinner"></textarea></div>
+  </div>
+  <div class="slabel">ДНЕВНИК ПОЗИТИВА</div>
+  <div class="card"><div class="slabel" style="margin-top:0">Я благодарен(а) за...</div><textarea class="gtarea" placeholder="Что хорошего было сегодня..." oninput="sk('grateful',this.value)" id="grateful-text"></textarea></div>
+</div>
+
+<!-- WEEK -->
+<div class="page" id="page-week">
+  <div class="ph"><div class="psub">МОЙ ПЛАНЕР</div><div class="ptitle">НЕДЕЛЯ.</div><span class="dbadge" id="week-range"></span></div>
+  <div class="slabel">ФОКУС НЕДЕЛИ</div>
+  <div class="card"><input class="linp" placeholder="Главная цель на эту неделю..." oninput="sk('week-focus',this.value)" id="week-focus"></div>
+  <div class="slabel">ПЛАН ПО ДНЯМ</div>
+  <div class="cardw" id="week-days"></div>
+</div>
+
+<!-- MONTH -->
+<div class="page" id="page-month">
+  <div class="ph"><div class="psub">МОЙ ПЛАНЕР</div><div class="ptitle">МЕСЯЦ.</div></div>
+  <div class="calnav"><button onclick="changeMonth(-1)">‹</button><span class="calm" id="cal-month-label"></span><button onclick="changeMonth(1)">›</button></div>
+  <div class="cgrid" id="cal-grid"></div>
+  <div class="slabel" style="margin-top:20px">СОБЫТИЯ <span id="selected-date-label" style="color:var(--terra)"></span></div>
+  <div id="events-list"></div>
+  <button class="abtn" onclick="openModal('event-modal')"> Добавить событие</button>
+  <div class="slabel">ФОКУС МЕСЯЦА</div>
+  <div class="card">
+    <input class="linp" placeholder="Главная цель на месяц..." oninput="sk('month-focus',this.value)" id="month-focus">
+    <div class="slabel" style="margin-top:12px">ЗАДАЧИ МЕСЯЦА</div>
+    <div id="month-tasks-list"></div>
+    <button class="abtn" onclick="openModal('month-task-modal')"> Добавить задачу</button>
+  </div>
+</div>
+
+<!-- YEAR -->
+<div class="page" id="page-year">
+  <div class="ph"><div class="psub">МОЙ ПЛАНЕР</div><div class="ptitle" id="year-title">ГОД.</div></div>
+
+  <div class="slabel">ОБЗОР МЕСЯЦЕВ</div>
+  <div class="ygrid" id="year-grid"></div>
+
+  <div class="slabel" style="margin-top:24px">ГОДОВОЙ ПЛАН — TIMELINE</div>
+  <div class="year-timeline" id="year-timeline"></div>
+
+  <div class="slabel">ЦЕЛИ ГОДА</div>
+  <div class="card">
+    <div id="year-goals-list"></div>
+    <button class="abtn" onclick="openModal('year-goal-modal')"> Добавить цель</button>
+  </div>
+
+  <div class="slabel">ФОКУС ГОДА</div>
+  <div class="card">
+    <input class="linp" placeholder="Главное слово / тема этого года..." oninput="sk('year-word',this.value)" id="year-word">
+    <div class="slabel" style="margin-top:12px">ИТОГИ ГОДА (заполняйте в декабре)</div>
+    <textarea class="gtarea" placeholder="Что удалось, чему научился(ась), за что благодарен..." oninput="sk('year-summary',this.value)" id="year-summary"></textarea>
+  </div>
+</div>
+
+<!-- HABITS -->
+<div class="page" id="page-habits">
+  <div class="ph"><div class="psub">МОЙ ПЛАНЕР</div><div class="ptitle">ПРИВЫЧКИ.</div><span class="dbadge" id="habits-week-label"></span></div>
+  <div class="hsum">
+    <div class="hsbox"><div class="hsnum" id="h-total">0</div><div class="hslb2">Привычек</div></div>
+    <div class="hsbox"><div class="hsnum" id="h-today">0</div><div class="hslb2">Сегодня ✓</div></div>
+    <div class="hsbox"><div class="hsnum" id="h-streak">0</div><div class="hslb2">Макс. серия</div></div>
+  </div>
+  <div class="slabel">ТРЕКЕР НА НЕДЕЛЮ</div>
+  <div id="habits-list"></div>
+  <button class="abtn" onclick="openModal('habit-modal')"> Добавить привычку</button>
+</div>
+
+<!-- DREAMS -->
+<div class="page" id="page-dreams">
+  <div class="ph"><div class="psub">МОЙ ПЛАНЕР</div><div class="ptitle">МЕЧТЫ.</div><span class="dbadge">ПЛАНЫ НА ВСЮ ЖИЗНЬ</span></div>
+
+  <div class="life-vision">
+    <div class="life-vision-title">🌟 Моя идеальная жизнь</div>
+    <textarea class="life-vision-input" id="life-vision" placeholder="Опишите свою идеальную жизнь через 10 лет. Где вы живёте? Чем занимаетесь? Кто рядом? Как себя чувствуете?..." oninput="sk('life-vision',this.value)"></textarea>
+  </div>
+
+  <div class="slabel">КАТЕГОРИЯ</div>
+  <div class="dream-cats">
+    <button class="dream-cat-btn active" onclick="filterDreams('all',this)">Все</button>
+    <button class="dream-cat-btn" onclick="filterDreams('семья',this)">👨‍👩‍👧 Семья</button>
+    <button class="dream-cat-btn" onclick="filterDreams('карьера',this)">💼 Карьера</button>
+    <button class="dream-cat-btn" onclick="filterDreams('путешествия',this)">✈️ Путешествия</button>
+    <button class="dream-cat-btn" onclick="filterDreams('здоровье',this)">💪 Здоровье</button>
+    <button class="dream-cat-btn" onclick="filterDreams('финансы',this)">💰 Финансы</button>
+    <button class="dream-cat-btn" onclick="filterDreams('саморазвитие',this)">📚 Развитие</button>
+    <button class="dream-cat-btn" onclick="filterDreams('другое',this)">✨ Другое</button>
+  </div>
+
+  <div id="dreams-list"></div>
+  <button class="abtn" onclick="openModal('dream-modal')"> Добавить мечту / цель</button>
+</div>
+
+<!-- NOTES -->
+<div class="page" id="page-notes">
+  <div class="ph"><div class="psub">МОЙ ПЛАНЕР</div><div class="ptitle">ЗАМЕТКИ.</div></div>
+  <div id="notes-list"></div>
+</div>
+
+<!-- NOTE EDITOR -->
+<div class="ned" id="note-editor">
+  <div class="neh">
+    <button class="nbk" onclick="closeNoteEditor()">←</button>
+    <input class="nti" id="note-title-input" placeholder="Заголовок...">
+    <button class="mbtn" style="width:auto;padding:10px 20px" onclick="saveNote()">Сохранить</button>
+  </div>
+  <textarea class="nbi" id="note-body-input" placeholder="Начните писать..."></textarea>
+</div>
+
+<button class="fab" id="fab-btn" onclick="fabAction()" style="display:none">+</button>
+
+<nav>
+  <button class="active" onclick="sp('today',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>ДЕНЬ</button>
+  <button onclick="sp('week',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>НЕДЕЛЯ</button>
+  <button onclick="sp('month',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="8" y1="14" x2="16" y2="14"/></svg>МЕСЯЦ</button>
+  <button onclick="sp('year',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>ГОД</button>
+  <button onclick="sp('habits',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>ПРИВЫЧКИ</button>
+  <button onclick="sp('dreams',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>МЕЧТЫ</button>
+  <button onclick="sp('notes',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>ЗАМЕТКИ</button>
+</nav>
+
+<!-- MODALS -->
+<div class="mov" id="task-modal"><div class="modal"><div class="mtitle">Новая задача</div><div class="prio"><button class="pbtn high" onclick="setPrio('high',this)">Важно</button><button class="pbtn med act med" onclick="setPrio('med',this)">Средне</button><button class="pbtn low" onclick="setPrio('low',this)">Легко</button></div><input id="new-task-text" placeholder="Название задачи..."><button class="mbtn" onclick="addTask()">Добавить</button><button class="mcan" onclick="cm('task-modal')">Отмена</button></div></div>
+<div class="mov" id="event-modal"><div class="modal"><div class="mtitle">Новое событие</div><input id="new-event-text" placeholder="Название события..."><input id="new-event-time" type="time"><button class="mbtn" onclick="addEvent()">Добавить</button><button class="mcan" onclick="cm('event-modal')">Отмена</button></div></div>
+<div class="mov" id="month-task-modal"><div class="modal"><div class="mtitle">Задача месяца</div><input id="new-month-task" placeholder="Название задачи..."><button class="mbtn" onclick="addMonthTask()">Добавить</button><button class="mcan" onclick="cm('month-task-modal')">Отмена</button></div></div>
+<div class="mov" id="year-goal-modal"><div class="modal"><div class="mtitle">Цель на год</div><input id="new-year-goal" placeholder="Моя цель..."><button class="mbtn" onclick="addYearGoal()">Добавить</button><button class="mcan" onclick="cm('year-goal-modal')">Отмена</button></div></div>
+<div class="mov" id="habit-modal"><div class="modal"><div class="mtitle">Новая привычка</div><div class="egrid" id="emoji-grid"></div><input id="new-habit-name" placeholder="Название привычки..."><button class="mbtn" onclick="addHabit()">Добавить</button><button class="mcan" onclick="cm('habit-modal')">Отмена</button></div></div>
+<div class="mov" id="dream-modal">
+  <div class="modal">
+    <div class="mtitle">Новая мечта / цель</div>
+    <div class="mlabel">Категория</div>
+    <div class="dream-cats" style="margin-bottom:16px" id="dream-cat-picker">
+      <button class="dream-cat-btn active" onclick="setDreamCat('семья',this)">👨‍👩‍👧 Семья</button>
+      <button class="dream-cat-btn" onclick="setDreamCat('карьера',this)">💼 Карьера</button>
+      <button class="dream-cat-btn" onclick="setDreamCat('путешествия',this)">✈️ Путешествия</button>
+      <button class="dream-cat-btn" onclick="setDreamCat('здоровье',this)">💪 Здоровье</button>
+      <button class="dream-cat-btn" onclick="setDreamCat('финансы',this)">💰 Финансы</button>
+      <button class="dream-cat-btn" onclick="setDreamCat('саморазвитие',this)">📚 Развитие</button>
+      <button class="dream-cat-btn" onclick="setDreamCat('другое',this)">✨ Другое</button>
+    </div>
+    <input id="new-dream-title" placeholder="Название мечты / цели...">
+    <textarea id="new-dream-desc" placeholder="Опишите подробнее..."></textarea>
+    <input id="new-dream-deadline" placeholder="Срок (например: 2027, до 35 лет...)">
+    <button class="mbtn" onclick="addDream()">Добавить</button>
+    <button class="mcan" onclick="cm('dream-modal')">Отмена</button>
+  </div>
+</div>
+
+<!-- FIREBASE -->
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import{getAuth,signInWithPopup,GoogleAuthProvider,signOut,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import{getFirestore,doc,setDoc,getDoc,onSnapshot}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const cfg={
+  apiKey:"AIzaSyAmCVw8o1AZGfMczBgvOdAF9Q1-aLVpv58",
+  authDomain:"moy-planer.firebaseapp.com",
+  projectId:"moy-planer",
+  storageBucket:"moy-planer.firebasestorage.app",
+  messagingSenderId:"566904191387",
+  appId:"1:566904191387:web:e66fb4f7224da41afd493e"
+};
+
+let unsub=null,saveTimer=null;
+try{
+  const app=initializeApp(cfg);
+  const auth=getAuth(app);
+  const db=getFirestore(app);
+
+  onAuthStateChanged(auth,user=>{
+    window._user=user;
+    const btn=document.getElementById('auth-btn');
+    const info=document.getElementById('auth-info');
+    if(user){
+      btn.textContent='Выйти';
+      info.textContent=user.displayName||user.email;
+      info.style.display='block';
+      loadCloud(user.uid);
+      if(unsub)unsub();
+      unsub=onSnapshot(doc(db,'users',user.uid),snap=>{
+        if(snap.exists()&&!snap.metadata.hasPendingWrites){
+          const d=snap.data().state;
+          if(d){Object.assign(window._S,JSON.parse(d));window._renderAll&&window._renderAll();}
+        }
+      });
+    }else{
+      btn.textContent='Войти через Google';
+      info.style.display='none';
+      if(unsub){unsub();unsub=null;}
+    }
+  });
+
+  async function loadCloud(uid){
+    try{
+      const snap=await getDoc(doc(db,'users',uid));
+      if(snap.exists()){const d=snap.data().state;if(d){Object.assign(window._S,JSON.parse(d));window._renderAll&&window._renderAll();}}
+    }catch(e){console.warn('load error',e);}
+  }
+
+  window._cloud=()=>{
+    if(!window._user)return;
+    document.getElementById('sync-dot').classList.add('on');
+    clearTimeout(saveTimer);
+    saveTimer=setTimeout(async()=>{
+      try{
+        await setDoc(doc(db,'users',window._user.uid),{state:JSON.stringify(window._S),updated:new Date().toISOString()});
+        setTimeout(()=>document.getElementById('sync-dot').classList.remove('on'),1200);
+      }catch(e){console.warn('save error',e);}
+    },1500);
+  };
+
+  window._signIn=async()=>{
+    try{await signInWithPopup(auth,new GoogleAuthProvider());}
+    catch(e){alert('Ошибка входа: '+e.message);}
+  };
+  window._signOut=async()=>{await signOut(auth);};
+}catch(e){console.warn('Firebase error:',e);}
+</script>
+
+<script>
+window._S=JSON.parse(localStorage.getItem('plnr5')||'{}');
+const persist=()=>{localStorage.setItem('plnr5',JSON.stringify(window._S));window._cloud&&window._cloud();};
+const sk=(k,v)=>{window._S[k]=v;persist();};
+const lk=(k,d)=>window._S[k]!==undefined?window._S[k]:d;
+window._renderAll=renderAll;
+
+let curPage='today',calY=new Date().getFullYear(),calM=new Date().getMonth(),selDay=new Date().getDate(),curPrio='med',editNoteId=null,selEmoji='✅',selDreamCat='семья',dreamFilter='all';
+const DR=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+const MR=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+const MRG=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const MRS=['ЯНВ','ФЕВ','МАР','АПР','МАЙ','ИЮН','ИЮЛ','АВГ','СЕН','ОКТ','НОЯ','ДЕК'];
+const EMOJIS=['✅','💪','📚','🏃','💧','🧘','😴','🥗','🚫','🎯','✍️','🌿','💊','🧹','❤️','🎨','🎵','🌅','🙏','⭐'];
+const CAT_EMOJI={'семья':'👨‍👩‍👧','карьера':'💼','путешествия':'✈️','здоровье':'💪','финансы':'💰','саморазвитие':'📚','другое':'✨'};
+
+function renderAll(){
+  rTasks();rSchedule();rMeals();rWeek();rCal();rYearGrid();rYearTimeline();rNotes();rMonthTasks();rYearGoals();rHabits();rDreams();
+  const fields={
+    'grateful-text':'grateful','week-focus':'week-focus','month-focus':'month-focus',
+    'year-word':'year-word','year-summary':'year-summary','life-vision':'life-vision'
+  };
+  Object.entries(fields).forEach(([id,key])=>{const el=document.getElementById(id);if(el)el.value=lk(key,'');});
+}
+
+window.onload=()=>{
+  const now=new Date();
+  document.getElementById('today-date').textContent=now.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).toUpperCase();
+  renderAll();rEmojiGrid();
+};
+
+function handleAuth(){window._user?window._signOut&&window._signOut():window._signIn&&window._signIn();}
+
+function sp(name,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  btn.classList.add('active');curPage=name;
+  document.getElementById('fab-btn').style.display=name==='notes'?'flex':'none';
+  if(name==='habits')rHabits();
+  if(name==='year'){rYearGrid();rYearTimeline();}
+  if(name==='dreams')rDreams();
+}
+function fabAction(){if(curPage==='notes')openNoteEditor(null);}
+
+// TASKS
+function rTasks(){
+  const t=lk('today-tasks',[]);const el=document.getElementById('today-tasks-list');
+  el.innerHTML=t.length?'':`<div style="color:var(--gray2);font-size:14px;padding:8px 0">Нет задач. Добавьте первую!</div>`;
+  t.forEach((task,i)=>{const d=document.createElement('div');d.className='ti';d.innerHTML=`<div class="tck ${task.done?'done':''}" onclick="togTask(${i})"></div><input class="ttx ${task.done?'done':''}" value="${eh(task.text)}" onchange="editTask(${i},this.value)"><button class="tdel" onclick="delTask(${i})">×</button>`;el.appendChild(d);});
+  document.getElementById('stat-done').textContent=t.filter(x=>x.done).length;
+  document.getElementById('stat-left').textContent=t.filter(x=>!x.done).length;
+}
+function addTask(){const txt=document.getElementById('new-task-text').value.trim();if(!txt)return;const t=lk('today-tasks',[]);t.push({text:txt,done:false,priority:curPrio});sk('today-tasks',t);document.getElementById('new-task-text').value='';cm('task-modal');rTasks();}
+function togTask(i){const t=lk('today-tasks',[]);t[i].done=!t[i].done;sk('today-tasks',t);rTasks();}
+function editTask(i,v){const t=lk('today-tasks',[]);t[i].text=v;sk('today-tasks',t);}
+function delTask(i){const t=lk('today-tasks',[]);t.splice(i,1);sk('today-tasks',t);rTasks();}
+function setPrio(p,btn){curPrio=p;document.querySelectorAll('.pbtn').forEach(b=>b.classList.remove('act'));btn.classList.add('act');}
+
+// SCHEDULE
+function rSchedule(){
+  const el=document.getElementById('schedule-list');el.innerHTML='';
+  const hrs=['7','8','9','10','11','12','13','14','15','16','17','18','19','20','21'];
+  const lbs=['7 УТ','8 УТ','9 УТ','10 УТ','11 УТ','12 ДН','13 ДН','14 ДН','15 ДН','16 ДН','17 ДН','18 ВЧ','19 ВЧ','20 ВЧ','21 ВЧ'];
+  hrs.forEach((h,i)=>{const r=document.createElement('div');r.className='hrow';r.innerHTML=`<span class="hlbl">${lbs[i]}</span><input class="hinp" value="${eh(lk('sch-'+h,''))}" placeholder="..." oninput="sk('sch-${h}',this.value)">`;el.appendChild(r);});
+}
+
+// MEALS
+function rMeals(){['breakfast','lunch','snack','dinner'].forEach(m=>{document.getElementById('meal-'+m).value=lk('meal-'+m,'');});}
+
+// WEEK
+function rWeek(){
+  const el=document.getElementById('week-days');el.innerHTML='';
+  const now=new Date();const mon=new Date(now);const d=now.getDay()||7;mon.setDate(now.getDate()-d+1);
+  const sun=new Date(mon);sun.setDate(mon.getDate()+6);
+  document.getElementById('week-range').textContent=`${mon.getDate()} — ${sun.getDate()} ${MRG[sun.getMonth()]} ${sun.getFullYear()}`;
+  DR.forEach((dn,i)=>{const dt=new Date(mon);dt.setDate(mon.getDate()+i);const key=`wd-${dt.toISOString().slice(0,10)}`;
+    const r=document.createElement('div');r.className='wdr';
+    r.innerHTML=`<div><div class="wdn">${dn}</div><div style="font-size:12px;color:var(--gray2)">${dt.getDate()}</div></div><div style="flex:1"><input class="wtl" placeholder="Планы на день..." value="${eh(lk(key,''))}" oninput="sk('${key}',this.value)"></div>`;
+    el.appendChild(r);});
+}
+
+// CALENDAR
+function rCal(){
+  document.getElementById('cal-month-label').textContent=MR[calM]+' '+calY;
+  const grid=document.getElementById('cal-grid');grid.innerHTML='';
+  DR.forEach(d=>{const e=document.createElement('div');e.className='cdn';e.textContent=d[0];grid.appendChild(e);});
+  const first=new Date(calY,calM,1);let start=first.getDay()-1;if(start<0)start=6;
+  const dim=new Date(calY,calM+1,0).getDate();const today=new Date();const evs=lk('cal-events',{});
+  for(let i=0;i<start;i++){const e=document.createElement('div');e.className='cd empty';grid.appendChild(e);}
+  for(let d=1;d<=dim;d++){
+    const key=`${calY}-${String(calM+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const isT=today.getDate()===d&&today.getMonth()===calM&&today.getFullYear()===calY;
+    const isS=selDay===d;const hasE=evs[key]&&evs[key].length>0;
+    const el=document.createElement('div');
+    el.className='cd'+(isT?' today':'')+(isS&&!isT?' sel':'')+(hasE?' hev':'');
+    el.textContent=d;el.onclick=()=>{selDay=d;rCal();};grid.appendChild(el);
+  }
+  rEvents();
+}
+function changeMonth(dir){calM+=dir;if(calM>11){calM=0;calY++;}if(calM<0){calM=11;calY--;}rCal();}
+function rEvents(){
+  const key=`${calY}-${String(calM+1).padStart(2,'0')}-${String(selDay).padStart(2,'0')}`;
+  document.getElementById('selected-date-label').textContent=`— ${selDay} ${MRG[calM]}`;
+  const evs=lk('cal-events',{});const de=evs[key]||[];
+  const el=document.getElementById('events-list');
+  el.innerHTML=de.length?'':`<div style="color:var(--gray2);font-size:14px;padding:10px 0">Нет событий на этот день</div>`;
+  de.forEach((ev,i)=>{const d=document.createElement('div');d.className='evi';d.innerHTML=`<span class="etm">${ev.time||'—'}</span><div class="edot"></div><span style="flex:1;font-size:15px">${eh(ev.text)}</span><button style="background:none;border:none;cursor:pointer;color:var(--gray2);font-size:18px" onclick="delEvent('${key}',${i})">×</button>`;el.appendChild(d);});
+}
+function addEvent(){const txt=document.getElementById('new-event-text').value.trim();const time=document.getElementById('new-event-time').value;if(!txt)return;const key=`${calY}-${String(calM+1).padStart(2,'0')}-${String(selDay).padStart(2,'0')}`;const evs=lk('cal-events',{});if(!evs[key])evs[key]=[];evs[key].push({text:txt,time});sk('cal-events',evs);document.getElementById('new-event-text').value='';document.getElementById('new-event-time').value='';cm('event-modal');rCal();}
+function delEvent(key,i){const evs=lk('cal-events',{});evs[key].splice(i,1);sk('cal-events',evs);rCal();}
+
+// MONTH TASKS
+function rMonthTasks(){const t=lk('month-tasks',[]);const el=document.getElementById('month-tasks-list');el.innerHTML='';t.forEach((task,i)=>{const d=document.createElement('div');d.className='ti';d.innerHTML=`<div class="tck ${task.done?'done':''}" onclick="togMT(${i})"></div><span class="ttx ${task.done?'done':''}">${eh(task.text)}</span><button class="tdel" onclick="delMT(${i})">×</button>`;el.appendChild(d);});}
+function addMonthTask(){const t=document.getElementById('new-month-task').value.trim();if(!t)return;const arr=lk('month-tasks',[]);arr.push({text:t,done:false});sk('month-tasks',arr);document.getElementById('new-month-task').value='';cm('month-task-modal');rMonthTasks();}
+function togMT(i){const t=lk('month-tasks',[]);t[i].done=!t[i].done;sk('month-tasks',t);rMonthTasks();}
+function delMT(i){const t=lk('month-tasks',[]);t.splice(i,1);sk('month-tasks',t);rMonthTasks();}
+
+// YEAR GRID
+function rYearGrid(){
+  const year=new Date().getFullYear();document.getElementById('year-title').textContent=year+'.';
+  const grid=document.getElementById('year-grid');grid.innerHTML='';const now=new Date();const evs=lk('cal-events',{});
+  MR.forEach((m,i)=>{let c=0;for(let d=1;d<=31;d++){const k=`${year}-${String(i+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;if(evs[k])c+=evs[k].length;}
+    const box=document.createElement('div');box.className='mbox'+(now.getMonth()===i&&now.getFullYear()===year?' cur':'');
+    box.innerHTML=`<div class="mbn">${MRS[i]}</div><div class="mbc">${c}</div><div class="mbl">событий</div>`;
+    box.onclick=()=>{calM=i;calY=year;sp('month',document.querySelectorAll('nav button')[2]);rCal();};grid.appendChild(box);});
+}
+
+// YEAR TIMELINE
+function rYearTimeline(){
+  const year=new Date().getFullYear();const now=new Date();
+  const el=document.getElementById('year-timeline');el.innerHTML='';
+  MR.forEach((m,i)=>{
+    const isPast=now.getFullYear()>year||(now.getFullYear()===year&&now.getMonth()>i);
+    const isCur=now.getFullYear()===year&&now.getMonth()===i;
+    const key=`yt-${year}-${i}`;const val=lk(key,'');
+    const div=document.createElement('div');div.className='yt-month';
+    div.innerHTML=`
+      <div class="yt-month-header">
+        <span class="yt-month-name">${MRS[i]}</span>
+        <div class="yt-month-line"></div>
+        <div class="yt-month-dot ${isCur?'active':isPast?'past':''}"></div>
+      </div>
+      <input class="yt-month-input" placeholder="${isCur?'← Сейчас здесь. Что планируете?':'Планы на '+m.toLowerCase()+'...'}" value="${eh(val)}" oninput="sk('${key}',this.value)">
+    `;
+    el.appendChild(div);
+  });
+}
+
+// YEAR GOALS
+function rYearGoals(){const g=lk('year-goals',[]);const el=document.getElementById('year-goals-list');el.innerHTML='';g.forEach((goal,i)=>{const d=document.createElement('div');d.className='ti';d.innerHTML=`<div class="tck ${goal.done?'done':''}" onclick="togYG(${i})"></div><span class="ttx ${goal.done?'done':''}">${eh(goal.text)}</span><button class="tdel" onclick="delYG(${i})">×</button>`;el.appendChild(d);});}
+function addYearGoal(){const t=document.getElementById('new-year-goal').value.trim();if(!t)return;const g=lk('year-goals',[]);g.push({text:t,done:false});sk('year-goals',g);document.getElementById('new-year-goal').value='';cm('year-goal-modal');rYearGoals();}
+function togYG(i){const g=lk('year-goals',[]);g[i].done=!g[i].done;sk('year-goals',g);rYearGoals();}
+function delYG(i){const g=lk('year-goals',[]);g.splice(i,1);sk('year-goals',g);rYearGoals();}
+
+// HABITS
+function getWeekDates(){const now=new Date();const mon=new Date(now);const d=now.getDay()||7;mon.setDate(now.getDate()-d+1);mon.setHours(0,0,0,0);return Array.from({length:7},(_,i)=>{const dt=new Date(mon);dt.setDate(mon.getDate()+i);return dt;});}
+function rHabits(){
+  const habits=lk('habits',[]);const el=document.getElementById('habits-list');el.innerHTML='';
+  const wd=getWeekDates();const today=new Date();today.setHours(0,0,0,0);const todayStr=today.toISOString().slice(0,10);
+  document.getElementById('habits-week-label').textContent=`${wd[0].getDate()} — ${wd[6].getDate()} ${MRG[wd[6].getMonth()]}`;
+  let doneT=0,maxStr=0;
+  habits.forEach((habit,hi)=>{
+    const comp=habit.completions||{};
+    if(comp[todayStr])doneT++;
+    let streak=0;const ch=new Date(today);
+    while(comp[ch.toISOString().slice(0,10)]){streak++;ch.setDate(ch.getDate()-1);}
+    if(streak>maxStr)maxStr=streak;
+    const wDone=wd.filter(d=>comp[d.toISOString().slice(0,10)]).length;
+    const pct=Math.round(wDone/7*100);
+    const daysHtml=wd.map((d,di)=>{
+      const ds=d.toISOString().slice(0,10);const done=!!comp[ds];
+      const isT=d.getTime()===today.getTime();const isFut=d>today;
+      return `<div class="hday"><span class="hdlbl">${DR[di][0]}</span><button class="hdbtn${done?' done':''}${isT?' tday':''}${isFut?' fut':''}" ${isFut?'disabled':''} onclick="togHabit(${hi},'${ds}')"></button></div>`;
+    }).join('');
+    const card=document.createElement('div');card.className='habit-row';
+    card.innerHTML=`<div class="hh"><span class="hemoji">${habit.emoji||'✅'}</span><span class="hname">${eh(habit.name)}</span><div style="text-align:center"><div class="hstreak">${streak}</div><div class="hslbl">серия</div></div><button class="hdel" onclick="delHabit(${hi})">×</button></div><div class="hdays">${daysHtml}</div><div class="hbar"><div class="hfill" style="width:${pct}%"></div></div><div style="font-size:10px;color:var(--gray2);margin-top:6px;letter-spacing:1px">${wDone}/7 ЗА НЕДЕЛЮ · ${pct}%</div>`;
+    el.appendChild(card);
+  });
+  if(!habits.length)el.innerHTML='<div style="color:var(--gray2);font-size:14px;padding:20px 0;text-align:center">Добавьте первую привычку!</div>';
+  document.getElementById('h-total').textContent=habits.length;
+  document.getElementById('h-today').textContent=doneT;
+  document.getElementById('h-streak').textContent=maxStr;
+}
+function togHabit(hi,ds){const h=lk('habits',[]);if(!h[hi].completions)h[hi].completions={};h[hi].completions[ds]=!h[hi].completions[ds];sk('habits',h);rHabits();}
+function addHabit(){const name=document.getElementById('new-habit-name').value.trim();if(!name)return;const h=lk('habits',[]);h.push({name,emoji:selEmoji,completions:{}});sk('habits',h);document.getElementById('new-habit-name').value='';cm('habit-modal');rHabits();}
+function delHabit(i){const h=lk('habits',[]);h.splice(i,1);sk('habits',h);rHabits();}
+function rEmojiGrid(){const grid=document.getElementById('emoji-grid');EMOJIS.forEach(e=>{const s=document.createElement('span');s.className='eopt'+(e===selEmoji?' sel':'');s.textContent=e;s.onclick=()=>{selEmoji=e;document.querySelectorAll('.eopt').forEach(x=>x.classList.remove('sel'));s.classList.add('sel');};grid.appendChild(s);});}
+
+// DREAMS
+function rDreams(){
+  const dreams=lk('dreams',[]);const el=document.getElementById('dreams-list');el.innerHTML='';
+  const filtered=dreamFilter==='all'?dreams:dreams.filter(d=>d.cat===dreamFilter);
+  if(!filtered.length){el.innerHTML='<div style="color:var(--gray2);font-size:14px;padding:20px 0;text-align:center">Добавьте первую мечту!</div>';return;}
+  filtered.forEach((dream,fi)=>{
+    const i=dreams.indexOf(dream);
+    const card=document.createElement('div');card.className='dream-card life';
+    card.innerHTML=`
+      <div class="dream-cat-badge">${CAT_EMOJI[dream.cat]||'✨'} ${dream.cat.toUpperCase()}</div>
+      <button class="dream-del" onclick="delDream(${i})">×</button>
+      <div class="dream-title">${eh(dream.title)}</div>
+      ${dream.desc?`<div class="dream-desc">${eh(dream.desc)}</div>`:''}
+      ${dream.deadline?`<div class="dream-deadline">⏱ ${eh(dream.deadline)}</div>`:''}
+      <button class="dream-done-btn ${dream.done?'done':''}" onclick="togDream(${i})">${dream.done?'✓ Сбылось!':'Отметить как сбылось'}</button>
+    `;
+    el.appendChild(card);
+  });
+}
+function filterDreams(cat,btn){
+  dreamFilter=cat;
+  document.querySelectorAll('.dream-cats .dream-cat-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');rDreams();
+}
+function setDreamCat(cat,btn){
+  selDreamCat=cat;
+  document.querySelectorAll('#dream-cat-picker .dream-cat-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+function addDream(){
+  const title=document.getElementById('new-dream-title').value.trim();if(!title)return;
+  const desc=document.getElementById('new-dream-desc').value.trim();
+  const deadline=document.getElementById('new-dream-deadline').value.trim();
+  const dreams=lk('dreams',[]);
+  dreams.push({title,desc,deadline,cat:selDreamCat,done:false,date:new Date().toISOString()});
+  sk('dreams',dreams);
+  document.getElementById('new-dream-title').value='';
+  document.getElementById('new-dream-desc').value='';
+  document.getElementById('new-dream-deadline').value='';
+  cm('dream-modal');rDreams();
+}
+function togDream(i){const d=lk('dreams',[]);d[i].done=!d[i].done;sk('dreams',d);rDreams();}
+function delDream(i){const d=lk('dreams',[]);d.splice(i,1);sk('dreams',d);rDreams();}
+
+// NOTES
+function rNotes(){
+  const notes=lk('notes',[]);const el=document.getElementById('notes-list');
+  if(!notes.length){el.innerHTML='<div style="color:var(--gray2);font-size:14px;padding:20px 0;text-align:center">Нажмите + чтобы создать заметку</div>';return;}
+  el.innerHTML='';
+  [...notes].reverse().forEach((n,ri)=>{const i=notes.length-1-ri;const card=document.createElement('div');card.className='nc';card.innerHTML=`<div class="nct">${eh(n.title||'Без названия')}</div><div class="ncp">${eh((n.body||'').slice(0,80))}${n.body&&n.body.length>80?'...':''}</div><div class="ncd">${new Date(n.date).toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}</div>`;card.onclick=()=>openNoteEditor(i);el.appendChild(card);});
+}
+function openNoteEditor(i){editNoteId=i;const notes=lk('notes',[]);if(i!==null&&notes[i]){document.getElementById('note-title-input').value=notes[i].title||'';document.getElementById('note-body-input').value=notes[i].body||'';}else{document.getElementById('note-title-input').value='';document.getElementById('note-body-input').value='';}document.getElementById('note-editor').classList.add('open');}
+function closeNoteEditor(){document.getElementById('note-editor').classList.remove('open');rNotes();}
+function saveNote(){const title=document.getElementById('note-title-input').value;const body=document.getElementById('note-body-input').value;const notes=lk('notes',[]);if(editNoteId!==null&&notes[editNoteId])notes[editNoteId]={title,body,date:notes[editNoteId].date};else notes.push({title,body,date:new Date().toISOString()});sk('notes',notes);closeNoteEditor();}
+
+// MODALS
+function openModal(id){document.getElementById(id).classList.add('open');}
+function cm(id){document.getElementById(id).classList.remove('open');}
+document.querySelectorAll('.mov').forEach(m=>{m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open');});});
+
+// ENTER
+['new-task-text','new-event-text','new-month-task','new-year-goal','new-habit-name','new-dream-title'].forEach(id=>{
+  const el=document.getElementById(id);if(el)el.addEventListener('keydown',e=>{if(e.key==='Enter'&&id!=='new-dream-title'){}});
+});
+document.getElementById('new-task-text').addEventListener('keydown',e=>{if(e.key==='Enter')addTask();});
+document.getElementById('new-event-text').addEventListener('keydown',e=>{if(e.key==='Enter')addEvent();});
+document.getElementById('new-month-task').addEventListener('keydown',e=>{if(e.key==='Enter')addMonthTask();});
+document.getElementById('new-year-goal').addEventListener('keydown',e=>{if(e.key==='Enter')addYearGoal();});
+document.getElementById('new-habit-name').addEventListener('keydown',e=>{if(e.key==='Enter')addHabit();});
+
+function eh(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+</script>
+</body>
+</html>
